@@ -223,3 +223,38 @@ body {
 .page-shell {
     background: transparent;
 }
+
+/* Green background for Total Collected card */
+.total-card {
+    background: linear-gradient(135deg, #15803d, #22c55e);
+    color: white;
+    border-radius: 18px;
+    padding: 24px;
+}
+
+/* Make the amount white */
+.total-card .total-amount {
+    color: white;
+}
+
+/* Make labels and captions white */
+.total-card .card-label,
+.total-card .total-caption {
+    color: rgba(255, 255, 255, 0.9);
+}
+
+/* Style the icon */
+.total-card .total-icon {
+    color: white;
+}
+
+/* LIVE TOTAL badge */
+.total-card .live-pill {
+    background: rgba(255, 255, 255, 0.2);
+    color: white;
+}
+
+/* LIVE TOTAL dot */
+.total-card .live-pill span {
+    background: #bbf7d0;
+}
