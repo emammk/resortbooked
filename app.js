@@ -141,18 +141,16 @@ function hasFirebaseConfig() {
 }
 
 async function connectFirebase() {
-  const [appSDK, authSDK, dbSDK, storageSDK] = await Promise.all([
+  const [appSDK, authSDK, dbSDK] = await Promise.all([
     import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'),
     import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js'),
-    import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js'),
-    import('https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js')
+    import('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js')
   ]);
 
   const app = appSDK.initializeApp(firebaseConfig);
   const auth = authSDK.getAuth(app);
   const db = dbSDK.getFirestore(app);
-  const storage = storageSDK.getStorage(app);
-  firebaseServices = { appSDK, authSDK, dbSDK, storageSDK, app, auth, db, storage };
+  firebaseServices = { appSDK, authSDK, dbSDK, app, auth, db };
   cloudReady = true;
 
   authSDK.onAuthStateChanged(auth, (user) => {
@@ -234,14 +232,26 @@ function readFileAsDataURL(file) {
   });
 }
 
-async function uploadMemberPhoto(file, memberId) {
-  const { storageSDK, storage } = firebaseServices;
-  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-  const path = `members/${memberId}/${Date.now()}_${safeName}`;
-  const fileRef = storageSDK.ref(storage, path);
-  await storageSDK.uploadBytes(fileRef, file, { contentType: file.type });
-  const photoURL = await storageSDK.getDownloadURL(fileRef);
-  return { photoURL, photoPath: path };
+async function compressPhotoToDataURL(file) {
+  // Resize/compress photos so they fit safely inside a Firestore document.
+  const image = await new Promise((resolve, reject) => {
+    const objectURL = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(objectURL); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(objectURL); reject(new Error('Could not load the selected photo.')); };
+    img.src = objectURL;
+  });
+  const maxSide = 600;
+  const scale = Math.min(1, maxSide / Math.max(image.width, image.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(image.width * scale));
+  canvas.height = Math.max(1, Math.round(image.height * scale));
+  const context = canvas.getContext('2d');
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  // JPEG compression keeps the photo data small enough for Firestore.
+  const dataURL = canvas.toDataURL('image/jpeg', 0.62);
+  if (dataURL.length > 850000) throw new Error('This photo is still too large. Please choose a smaller photo.');
+  return dataURL;
 }
 
 async function saveMember(event) {
@@ -283,31 +293,25 @@ async function saveMember(event) {
     }
 
     const wasEditing = Boolean(editingMemberId);
-    const { dbSDK, db, storageSDK, storage } = firebaseServices;
+    const { dbSDK, db } = firebaseServices;
     const oldMember = editingMemberId ? members.find((item) => item.id === editingMemberId) : null;
     const memberRef = editingMemberId
       ? dbSDK.doc(db, 'members', editingMemberId)
       : dbSDK.doc(dbSDK.collection(db, 'members'));
 
-    let photoDetails = {
-      photoURL: oldMember?.photoURL || '',
-      photoPath: oldMember?.photoPath || ''
-    };
-    if (selectedPhotoFile) photoDetails = await uploadMemberPhoto(selectedPhotoFile, memberRef.id);
-
+    // Photos are resized and stored in the member document itself, avoiding Firebase Storage billing.
+    const photoURL = selectedPhotoFile
+      ? await compressPhotoToDataURL(selectedPhotoFile)
+      : (selectedPhotoDataURL || oldMember?.photoURL || '');
     const payload = {
       name,
       amount,
-      photoURL: photoDetails.photoURL,
-      photoPath: photoDetails.photoPath,
+      photoURL,
       updatedAt: dbSDK.serverTimestamp()
     };
 
     if (editingMemberId) {
       await dbSDK.updateDoc(memberRef, payload);
-      if (selectedPhotoFile && oldMember?.photoPath) {
-        storageSDK.deleteObject(storageSDK.ref(storage, oldMember.photoPath)).catch(() => {});
-      }
     } else {
       await dbSDK.setDoc(memberRef, { ...payload, createdAt: dbSDK.serverTimestamp() });
     }
@@ -339,9 +343,8 @@ async function deleteMember(id) {
       showToast('Friend removed from the list.');
       return;
     }
-    const { dbSDK, db, storageSDK, storage } = firebaseServices;
+    const { dbSDK, db } = firebaseServices;
     await dbSDK.deleteDoc(dbSDK.doc(db, 'members', id));
-    if (member.photoPath) storageSDK.deleteObject(storageSDK.ref(storage, member.photoPath)).catch(() => {});
     showToast('Friend removed from the list.');
   } catch (error) {
     console.error('Delete failed:', error);

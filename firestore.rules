@@ -7,10 +7,10 @@ service cloud.firestore {
     }
 
     match /members/{memberId} {
-      // Anyone with the website link can view the contribution list.
+      // Anyone can view the shared contribution list.
       allow read: if true;
 
-      // Only the one configured admin account can add, edit, or delete members.
+      // Only the configured admin can create, update, or delete entries.
       allow create, update, delete: if isAdmin();
     }
   }

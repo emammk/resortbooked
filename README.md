@@ -7,7 +7,7 @@ A responsive, static-style friend-group contribution tracker. Friends can view t
 - `index.html`, `styles.css`, `app.js` — the website.
 - `firebase-config.js` — paste in your Firebase web app settings and admin UID.
 - `firestore.rules` — public read access; admin-only changes to the member list.
-- `storage.rules` — public photo viewing; admin-only photo uploads/deletes.
+- Profile photos are resized and stored directly in each Firestore member document, so this version does not require Firebase Storage or a billing upgrade.
 - `vercel.json` — static hosting configuration.
 
 ## 1. Preview it on your computer
@@ -32,9 +32,9 @@ You need one Firebase project for the live shared website.
 6. Paste that UID into `ADMIN_UID` in `firebase-config.js`.
 7. Open `firestore.rules`, replace `PASTE_ADMIN_UID_HERE` with the same UID, and publish the rules in **Firestore Database → Rules**.
 8. Create the Firestore database if it does not already exist. The website uses a collection named `members`; you do not need to add documents manually.
-9. Enable **Storage** in Firebase. Open `storage.rules`, replace `PASTE_ADMIN_UID_HERE` with the same UID, and publish the rules in **Storage → Rules**.
+9. You do not need to enable Firebase Storage for this free-plan version. Profile photos are compressed and saved inside Firestore documents.
 
-**Important:** The UID must match in all three places: `firebase-config.js`, `firestore.rules`, and `storage.rules`. The website intentionally lets anyone who has the link read the names, amounts, and profile photos. Only your configured admin UID can change them. Do not put private or sensitive information in this public list.
+**Important:** The UID must match in `firebase-config.js` and `firestore.rules`. The website intentionally lets anyone who has the link read the names, amounts, and profile photos. Only your configured admin UID can change them. Do not put private or sensitive information in this public list.
 
 ## 3. Publish it on Vercel
 
