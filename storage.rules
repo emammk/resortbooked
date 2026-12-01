@@ -1,0 +1,22 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.uid == 'PASTE_ADMIN_UID_HERE';
+    }
+
+    match /members/{memberId}/{fileName} {
+      // Profile pictures are public so viewers can see them without signing in.
+      allow read: if true;
+
+      // Only the admin can upload validated images or delete existing photos.
+      allow write: if isAdmin() && (
+        request.resource == null || (
+          request.resource.size < 2 * 1024 * 1024
+          && request.resource.contentType.matches('image/(jpeg|png|webp)')
+        )
+      );
+    }
+  }
+}
