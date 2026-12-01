@@ -195,3 +195,31 @@ tbody tr:last-child td { border-bottom: 0; }
   .icon-button { width: 27px; height: 27px; }
   .modal { padding: 25px 20px; }
 }
+/* Resort background image */
+body {
+    background:
+        linear-gradient(
+            rgba(245, 248, 244, 0.72),
+            rgba(245, 248, 244, 0.72)
+        ),
+        url("resort-background.png");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+
+/* Make the website content look like glass */
+.total-card,
+.mini-stat,
+.table-card {
+    background: rgba(255, 255, 255, 0.75);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+/* Keep the page content clear and readable */
+.page-shell {
+    background: transparent;
+}
